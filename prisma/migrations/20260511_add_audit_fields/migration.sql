@@ -1,0 +1,6 @@
+-- Audit fields on Project
+ALTER TABLE "Project" ADD COLUMN IF NOT EXISTS "batimentType" TEXT;
+ALTER TABLE "Project" ADD COLUMN IF NOT EXISTS "toitureType" TEXT;
+ALTER TABLE "Project" ADD COLUMN IF NOT EXISTS "surfaceDisponible" DOUBLE PRECISION;
+ALTER TABLE "Project" ADD COLUMN IF NOT EXISTS "sourceEnergie" TEXT;
+ALTER TABLE "Project" ADD COLUMN IF NOT EXISTS "factureElectriqueFcfa" DOUBLE PRECISION;

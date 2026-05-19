@@ -1,0 +1,217 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Organization {
+  id             String      @id @default(cuid())
+  name           String
+  logoUrl        String?
+  primaryColor   String      @default("#145523")
+  secondaryColor String      @default("#D4A017")
+  address        String?
+  phone          String?
+  email          String?
+  rccm           String?
+  ifu            String?
+  legalFooter    String?
+  plan                  Plan        @default(DECOUVERTE)
+  planExpiresAt         DateTime?
+  status                OrgStatus   @default(EN_ATTENTE)
+  montantAbonnementFcfa Float?
+  createdAt       DateTime    @default(now())
+  users           User[]
+  projects        Project[]
+  equipment       Equipment[]
+  paiements       Paiement[]
+}
+
+model User {
+  id             String       @id @default(cuid())
+  supabaseId     String       @unique
+  email          String       @unique
+  name           String?
+  role           Role         @default(MEMBER)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime     @default(now())
+}
+
+model Project {
+  id               String           @id @default(cuid())
+  organizationId   String
+  organization     Organization     @relation(fields: [organizationId], references: [id])
+  clientName       String
+  clientContact    String?
+  city             String
+  latitude         Float?
+  longitude        Float?
+  projectType      ProjectType
+  systemType       SystemType
+  dailyConsumption Float
+  autonomyDays     Float            @default(1)
+  totalAmount      Float?
+  devis            Json?
+  status           ProjectStatus    @default(BROUILLON)
+  notes            String?
+  // Audit
+  batimentType          String?
+  toitureType           String?
+  toitureOrientation    String?
+  surfaceDisponible     Float?
+  sourceEnergie         String?
+  reseauAmpere          Float?
+  reseauPhase           String?
+  groupePuissanceKva    Float?
+  salleTechnique        Boolean?
+  salleTechniqueDetails String?
+  factureElectriqueFcfa Float?
+  panelWp           Float            @default(550)
+  batteryChemistry  String           @default("LITHIUM")
+  shareToken            String?          @unique
+  shareTokenExpiresAt   DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  appliances       Appliance[]
+  versions         ProjectVersion[]
+}
+
+model Appliance {
+  id                  String  @id @default(cuid())
+  projectId           String
+  project             Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  label               String
+  powerWatts          Float
+  quantity            Int
+  hoursPerDay         Float    // legacy — conservé pour backward compat
+  isNightUse          Boolean  @default(false)
+  facteurSimultaneite Float    @default(1.0)
+  heuresJour          Float    @default(0)
+  nbAppareilsNuit     Int      @default(0)
+  heuresNuit          Float    @default(0)
+}
+
+model Equipment {
+  id             String            @id @default(cuid())
+  organizationId String?           // null = global (ajouté par le superadmin, visible par tous)
+  organization   Organization?     @relation(fields: [organizationId], references: [id])
+  category       EquipmentCategory
+  brand          String
+  model          String
+  powerWp        Float?
+  capacityKwh    Float?
+  voltage        Float?
+  unitPriceFcfa  Float
+  specs          String?
+  datasheetUrl   String?
+  isBuiltIn      Boolean           @default(false)
+  createdAt      DateTime          @default(now())
+}
+
+model ProjectVersion {
+  id            String   @id @default(cuid())
+  projectId     String
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  versionNumber Int
+  note          String?
+  docxUrl       String
+  pdfUrl        String?
+  snapshot      Json
+  createdAt     DateTime @default(now())
+  createdBy     String
+}
+
+model Paiement {
+  id             String         @id @default(cuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  transactionId  String         @unique
+  plan           Plan
+  montant        Float
+  devise         String         @default("XOF")
+  periode        String         @default("MENSUEL")
+  statut         PaiementStatut @default(EN_ATTENTE)
+  cinetpayRef    String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model Feedback {
+  id             String   @id @default(cuid())
+  organizationId String
+  supabaseUserId String
+  nps            Int?
+  message        String
+  page           String?
+  createdAt      DateTime @default(now())
+}
+
+model PlanConfig {
+  plan              Plan     @id
+  label             String
+  prixMensuelFcfa   Int
+  prixAnnuelFcfa    Int
+  dureeJoursMensuel Int      @default(30)
+  dureeJoursAnnuel  Int      @default(365)
+  actif             Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+}
+
+enum OrgStatus {
+  EN_ATTENTE
+  ACTIVE
+  SUSPENDU
+}
+
+enum PaiementStatut {
+  EN_ATTENTE
+  ACCEPTE
+  REFUSE
+  REMBOURSE
+}
+
+enum Plan {
+  DECOUVERTE
+  SOLO
+  PRO
+  EQUIPE
+  ENTREPRISE
+}
+
+enum Role {
+  OWNER
+  MEMBER
+}
+
+enum ProjectType {
+  RESIDENTIEL
+  COMMERCIAL
+  INDUSTRIEL
+  INSTITUTIONNEL
+  ONG
+}
+
+enum SystemType {
+  OFFGRID
+  HYBRIDE_GROUPE
+  HYBRIDE_RESEAU
+}
+
+enum ProjectStatus {
+  BROUILLON
+  ENVOYE
+  SIGNE
+  PERDU
+}
+
+enum EquipmentCategory {
+  PANEL
+  BATTERY
+  INVERTER
+  STRUCTURE
+  CABLE
+  ACCESSORY
+}
